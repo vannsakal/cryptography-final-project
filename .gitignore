@@ -1,0 +1,13 @@
+# VOTARA runtime data — never commit voter or ballot data.
+data/
+
+# Election key material — private keys stay off GitHub.
+keys/
+
+# Build output
+/votara
+votara.exe
+
+# Test artifacts
+*.test
+*.out
