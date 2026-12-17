@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -136,5 +137,67 @@ func TestLockPreventsSecondInstance(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(dir, ".lock")); !os.IsNotExist(err) {
 		t.Fatalf("lock file still present: %v", err)
+	}
+}
+
+func TestLockReclaimsStalePID(t *testing.T) {
+	dir := t.TempDir()
+	st, err := New(dir)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	// Above Linux's default pid_max, so no live process can own it.
+	if err := os.WriteFile(filepath.Join(dir, ".lock"), []byte("1073741824\n"), 0o600); err != nil {
+		t.Fatalf("write stale lock: %v", err)
+	}
+
+	lock, err := st.AcquireLock()
+	if err != nil {
+		t.Fatalf("AcquireLock with stale lock: %v", err)
+	}
+	if err := lock.Release(); err != nil {
+		t.Fatalf("Release: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".lock")); !os.IsNotExist(err) {
+		t.Fatalf("lock file still present: %v", err)
+	}
+}
+
+func TestLockRefusesLivePID(t *testing.T) {
+	dir := t.TempDir()
+	st, err := New(dir)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	lockPath := filepath.Join(dir, ".lock")
+	if err := os.WriteFile(lockPath, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o600); err != nil {
+		t.Fatalf("write live lock: %v", err)
+	}
+
+	if _, err := st.AcquireLock(); err == nil {
+		t.Fatal("AcquireLock succeeded with a live PID in the lock file")
+	}
+	if _, err := os.Stat(lockPath); err != nil {
+		t.Fatalf("live lock file was removed: %v", err)
+	}
+}
+
+func TestLockReclaimsEmptyFile(t *testing.T) {
+	dir := t.TempDir()
+	st, err := New(dir)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".lock"), nil, 0o600); err != nil {
+		t.Fatalf("write empty lock: %v", err)
+	}
+
+	lock, err := st.AcquireLock()
+	if err != nil {
+		t.Fatalf("AcquireLock with empty lock: %v", err)
+	}
+	if err := lock.Release(); err != nil {
+		t.Fatalf("Release: %v", err)
 	}
 }
