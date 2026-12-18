@@ -18,6 +18,17 @@ import (
 // very first run). Callers turn it into a friendly message instead of a crash.
 var ErrNotFound = errors.New("data file not found")
 
+// cleanReadError strips the *fs.PathError wrapper so an error that reaches a
+// user-facing page or log cannot disclose the absolute filesystem path. The
+// logical file name is added by the caller.
+func cleanReadError(err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
+}
+
 // filePerm is used for every data file. 0600 means only the owner can read
 // or write it, which matters for voters.json, ballots.json and admin.json.
 const filePerm os.FileMode = 0o600
@@ -43,15 +54,26 @@ func (s *Store) Path(name string) string {
 	return filepath.Join(s.dir, name)
 }
 
-// Load reads and JSON-decodes a file into v.
-// It returns ErrNotFound when the file does not exist.
-func (s *Store) Load(name string, v any) error {
+// ReadFile returns the raw contents of a data file. It is used by the
+// verification privacy check, which needs to inspect the exact JSON shape.
+// Errors are sanitised so no absolute path leaks to a web page.
+func (s *Store) ReadFile(name string) ([]byte, error) {
 	data, err := os.ReadFile(s.Path(name))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return ErrNotFound
+			return nil, ErrNotFound
 		}
-		return fmt.Errorf("read %s: %w", name, err)
+		return nil, fmt.Errorf("read %s: %w", name, cleanReadError(err))
+	}
+	return data, nil
+}
+
+// Load reads and JSON-decodes a file into v.
+// It returns ErrNotFound when the file does not exist.
+func (s *Store) Load(name string, v any) error {
+	data, err := s.ReadFile(name)
+	if err != nil {
+		return err
 	}
 	if err := json.Unmarshal(data, v); err != nil {
 		return fmt.Errorf("parse %s: %w", name, err)

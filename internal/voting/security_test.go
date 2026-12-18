@@ -426,3 +426,20 @@ func TestVerificationFailsWhenSignatureRemoved(t *testing.T) {
 		t.Fatal("signature check passed with an empty signature")
 	}
 }
+
+func TestVerificationPassesWithNoBallots(t *testing.T) {
+	svc, _ := openService(t)
+	_, err := svc.CloseElection()
+	must(t, err)
+
+	report, err := svc.Verify()
+	must(t, err)
+	if !report.Passed {
+		for _, c := range report.Checks {
+			if !c.OK {
+				t.Logf("FAILED: %s: %s", c.Name, c.Detail)
+			}
+		}
+		t.Fatal("a closed election with no ballots did not verify")
+	}
+}

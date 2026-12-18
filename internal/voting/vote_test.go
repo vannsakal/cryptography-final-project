@@ -461,3 +461,106 @@ func TestStateSurvivesRestart(t *testing.T) {
 	// Admin login must still work against the persisted hash.
 	must(t, restarted.Login(testAdminPassword))
 }
+
+// ---------------------------------------------------------------------------
+// Server-side input limits
+// ---------------------------------------------------------------------------
+
+func TestOversizedTextInputsRejected(t *testing.T) {
+	svc, _ := newTestService(t)
+	must(t, svc.SetupAdmin(testAdminPassword))
+	must(t, svc.Login(testAdminPassword))
+
+	long := strings.Repeat("a", 500)
+	if _, err := svc.CreateElection(long); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("oversized election title: got %v, want ErrInvalidInput", err)
+	}
+
+	_, err := svc.CreateElection("Valid Title")
+	must(t, err)
+
+	if _, err := svc.AddCandidate("CAND01", long); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("oversized candidate name: got %v, want ErrInvalidInput", err)
+	}
+	if _, err := svc.RegisterVoter("USER001", long, testPIN); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("oversized voter name: got %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestControlCharactersRejectedInNames(t *testing.T) {
+	svc, _ := readyService(t)
+
+	if _, err := svc.AddCandidate("CAND03", "Alice\nBob"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("candidate name with newline: got %v, want ErrInvalidInput", err)
+	}
+	if _, err := svc.RegisterVoter("USER002", "Voter\tTwo", testPIN); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("voter name with tab: got %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestOversizedAdminPasswordRejected(t *testing.T) {
+	svc, _ := newTestService(t)
+	long := strings.Repeat("p", 5000)
+	if err := svc.SetupAdmin(long); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("oversized setup password: got %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestOversizedPINRejectedBeforeHashing(t *testing.T) {
+	svc, _ := openService(t)
+
+	_, err := svc.CheckVoter("USER001", strings.Repeat("9", 1000))
+	mustErr(t, err, ErrBadPIN)
+
+	_, err = svc.CastVote("USER001", strings.Repeat("9", 1000), "CAND01")
+	mustErr(t, err, ErrBadPIN)
+
+	_, ballots, err := svc.Counts()
+	must(t, err)
+	if ballots != 0 {
+		t.Fatalf("%d ballots stored after an oversized PIN, want 0", ballots)
+	}
+}
+
+func TestOversizedCandidateSelectionIsNotEchoed(t *testing.T) {
+	svc, _ := openService(t)
+	huge := strings.Repeat("X", 5000)
+
+	_, err := svc.CastVote("USER001", testPIN, huge)
+	mustErr(t, err, ErrUnknownCandidate)
+	if strings.Contains(err.Error(), huge) {
+		t.Fatal("rejected candidate error echoed unbounded user input")
+	}
+
+	// The voter's vote must not be consumed by a malformed selection.
+	list, err := svc.ListVoters()
+	must(t, err)
+	if list[0].HasVoted {
+		t.Fatal("malformed candidate selection consumed the voter's vote")
+	}
+}
+
+func TestCredentialErrorsNameTheIncorrectCredential(t *testing.T) {
+	svc, _ := openService(t)
+
+	// Unknown User ID, even with an invalid-length PIN, must report the ID.
+	_, err := svc.CheckVoter("USER999", testPIN)
+	if !errors.Is(err, ErrUnknownVoter) || err.Error() != "Incorrect User ID" {
+		t.Fatalf("unknown user: got %v, want %q", err, "Incorrect User ID")
+	}
+	_, err = svc.CheckVoter("USER999", "x")
+	if !errors.Is(err, ErrUnknownVoter) || err.Error() != "Incorrect User ID" {
+		t.Fatalf("unknown user with short PIN: got %v, want %q", err, "Incorrect User ID")
+	}
+
+	// Known User ID with the wrong PIN must report the PIN.
+	_, err = svc.CheckVoter("USER001", "0000")
+	if !errors.Is(err, ErrBadPIN) || err.Error() != "Incorrect PIN" {
+		t.Fatalf("wrong PIN: got %v, want %q", err, "Incorrect PIN")
+	}
+
+	// A valid PIN still works.
+	if _, err := svc.CheckVoter("USER001", testPIN); err != nil {
+		t.Fatalf("valid credentials rejected: %v", err)
+	}
+}

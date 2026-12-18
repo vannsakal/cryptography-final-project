@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"votara/internal/demo"
 	"votara/internal/model"
@@ -22,6 +24,16 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "votara:", err)
+		os.Exit(1)
+	}
+}
+
+// run owns the data lock for the lifetime of the CLI. Keeping the exit in
+// main (rather than calling os.Exit here) lets the deferred Release run on
+// every error path.
+func run() error {
 	dir := "data"
 	if len(os.Args) > 1 && strings.TrimSpace(os.Args[1]) != "" {
 		dir = os.Args[1]
@@ -29,16 +41,30 @@ func main() {
 
 	st, err := store.New(dir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "votara:", err)
-		os.Exit(1)
+		return err
 	}
 
 	lock, err := st.AcquireLock()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "votara:", err)
-		os.Exit(1)
+		return err
 	}
 	defer func() { _ = lock.Release() }()
+
+	// Ctrl-C and SIGTERM bypass defers, so release the lock explicitly before
+	// exiting. The CLI blocks on stdin, so the handler runs in a goroutine.
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-sigCh:
+			_ = lock.Release()
+			os.Exit(130)
+		case <-done:
+		}
+	}()
 
 	app := &app{
 		ui:  ui.New(os.Stdin, os.Stdout),
@@ -46,9 +72,9 @@ func main() {
 	}
 
 	if err := app.run(); err != nil && !errors.Is(err, io.EOF) {
-		fmt.Fprintln(os.Stderr, "votara:", err)
-		os.Exit(1)
+		return err
 	}
+	return nil
 }
 
 type app struct {
