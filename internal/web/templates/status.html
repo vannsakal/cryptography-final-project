@@ -1,0 +1,59 @@
+{{define "status"}}{{template "head" .}}
+<section class="hero">
+  <p class="eyebrow">Privacy-Preserving &amp; Verifiable Electronic Voting</p>
+  <h1>VOTARA</h1>
+  <p class="lede">Secure voting with encrypted ballots, voter privacy, and verifiable results.</p>
+</section>
+
+<section class="card status-card">
+  <div class="status-head">
+    <div>
+      <p class="section-label">Election Status</p>
+      <h2>{{if .Election}}{{.Election.Title}}{{else}}No election has started{{end}}</h2>
+    </div>
+    <span class="status-pill status-{{if .Election}}{{.Election.Status}}{{else}}NOTSTARTED{{end}}">
+      {{if .Election}}{{.Election.Status}}{{else}}NOT STARTED{{end}}
+    </span>
+  </div>
+
+  {{if not .Election}}
+    <p class="muted">An administrator must create an election before voting can begin.</p>
+    <a class="button secondary" href="/admin/login">Administrator setup</a>
+  {{else if eq .Election.Status "OPEN"}}
+    <p class="muted">Voting is open. Your ballot is encrypted before it is stored.</p>
+    <a class="button button-lg" href="/vote">Vote now</a>
+  {{else if eq .Election.Status "CLOSED"}}
+    <p class="muted">Voting has closed. Results are available.</p>
+    <a class="button" href="/results">View results</a>
+  {{else}}
+    <p class="muted">The election has not opened yet. Please check back soon.</p>
+  {{end}}
+</section>
+
+{{if .Election}}
+<section class="stats" aria-label="Election statistics">
+  <div class="stat">
+    <span class="stat-value">{{.Counts.Voters}}</span>
+    <span class="stat-label">Registered Voters</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{.Counts.Ballots}}</span>
+    <span class="stat-label">Votes Cast</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{len .Candidates}}</span>
+    <span class="stat-label">Candidates</span>
+  </div>
+</section>
+{{end}}
+
+<section class="security-note" aria-label="Security guarantees">
+  <p class="section-label">Security</p>
+  <ul class="security-list">
+    <li>One voter, one vote</li>
+    <li>Encrypted ballots</li>
+    <li>Tamper detection</li>
+    <li>Verifiable results</li>
+  </ul>
+</section>
+{{template "foot" .}}{{end}}

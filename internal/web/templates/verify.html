@@ -1,0 +1,43 @@
+{{define "verify"}}{{template "head" .}}
+<div class="page-head">
+  <p class="section-label">Verification</p>
+  <h1>Election verification</h1>
+</div>
+
+{{if .Report}}
+<section class="verification-hero {{if .Report.Passed}}pass{{else}}fail{{end}}">
+  <span class="verification-icon" aria-hidden="true">{{if .Report.Passed}}✓{{else}}✕{{end}}</span>
+  <span class="verification-title">{{if .Report.Passed}}VERIFICATION PASSED{{else}}VERIFICATION FAILED{{end}}</span>
+</section>
+
+<section class="card">
+  <h2>Verification checks</h2>
+  <ul class="checks">
+    {{range .Report.Checks}}
+    <li>
+      <span class="badge {{if .OK}}pass{{else}}fail{{end}}">{{if .OK}}PASS{{else}}FAIL{{end}}</span>
+      <span class="check-name">{{.Name}}</span>
+      {{if .Detail}}<span class="check-detail">{{.Detail}}</span>{{end}}
+    </li>
+    {{end}}
+  </ul>
+  <p class="result {{if .Report.Passed}}pass{{else}}fail{{end}}">
+    FINAL RESULT: {{if .Report.Passed}}ELECTION VERIFICATION PASSED{{else}}ELECTION VERIFICATION FAILED{{end}}
+  </p>
+</section>
+{{else}}
+<section class="card">
+  <p class="muted empty-state">No verification report available.</p>
+</section>
+{{end}}
+
+<div class="actions">
+  <a class="button secondary" href="/admin">Back to admin</a>
+  <a class="button ghost" href="/">Back to home</a>
+  {{if .Election}}
+  {{if eq .Election.Status "CLOSED"}}
+  <a class="button ghost" href="/results">Results</a>
+  {{end}}
+  {{end}}
+</div>
+{{template "foot" .}}{{end}}

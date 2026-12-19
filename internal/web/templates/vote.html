@@ -1,0 +1,92 @@
+{{define "vote"}}{{template "head" .}}
+<div class="page-head">
+  <p class="section-label">Voting</p>
+  <h1>Cast your vote</h1>
+</div>
+
+{{if not .Election}}
+<section class="card">
+  <h2>No election yet</h2>
+  <p class="muted">There is nothing to vote on until an administrator creates and opens an election.</p>
+  <a class="button secondary" href="/">Back to home</a>
+</section>
+{{else if eq .Election.Status "OPEN"}}
+<ol class="stepper" aria-label="Voting steps">
+  <li class="stepper-item active"><span class="stepper-num">1</span> Identify</li>
+  <li class="stepper-sep" aria-hidden="true"></li>
+  <li class="stepper-item"><span class="stepper-num">2</span> Choose</li>
+  <li class="stepper-sep" aria-hidden="true"></li>
+  <li class="stepper-item"><span class="stepper-num">3</span> Confirm</li>
+</ol>
+
+<form method="post" action="/vote" class="vote-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+
+  <section class="card step">
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <h2>Identify</h2>
+    </div>
+    <p class="muted">Enter the voter ID and PIN given to you by the election administrator.</p>
+    <div class="field-row">
+      <label>Voter ID
+        <input name="user_id" required maxlength="32" autocomplete="username" placeholder="USER001" autofocus{{if eq .ErrorField "user_id"}} class="input-error" aria-invalid="true"{{end}}>
+      </label>
+      <label>PIN
+        <input name="pin" type="password" required maxlength="64" autocomplete="current-password"{{if eq .ErrorField "pin"}} class="input-error" aria-invalid="true"{{end}}>
+      </label>
+    </div>
+  </section>
+
+  <section class="card step">
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <h2>Choose your candidate</h2>
+    </div>
+    <p class="muted">Select one candidate. Only one choice can be submitted.</p>
+
+    {{if .Candidates}}
+    <fieldset class="candidate-fieldset{{if eq .ErrorField "candidate"}} fieldset-error{{end}}">
+      <legend class="sr-only">Candidate</legend>
+      <div class="candidate-grid">
+        {{range .Candidates}}
+        <label class="candidate-card">
+          <input type="radio" name="candidate" value="{{.ID}}" required>
+          <span class="candidate-body">
+            <span class="candidate-name">{{.Name}}</span>
+            <span class="candidate-id mono">{{.ID}}</span>
+            <span class="candidate-check">Selected</span>
+          </span>
+        </label>
+        {{end}}
+      </div>
+    </fieldset>
+    {{else}}
+    <p class="notice">No candidates are available yet.</p>
+    {{end}}
+  </section>
+
+  <section class="card step">
+    <div class="step-head">
+      <span class="step-num">3</span>
+      <h2>Confirm</h2>
+    </div>
+    <div class="confirm-summary">
+      <p class="section-label">Your vote</p>
+      <p class="muted">The candidate marked <strong>Selected</strong> in Step 2 is the choice that will be submitted. Check it before confirming.</p>
+    </div>
+    <p class="muted">Your identity is verified separately from your encrypted ballot. Once submitted, your vote cannot be changed.</p>
+    <div class="actions">
+      <a class="button ghost" href="/">Back</a>
+      <button class="button button-lg" type="submit">Confirm vote</button>
+    </div>
+  </section>
+</form>
+{{else}}
+<section class="card">
+  <h2>Voting is not available</h2>
+  <p class="muted">The election is {{.Election.Status}}. Voting is only possible while it is OPEN.</p>
+  <a class="button secondary" href="/">Back to home</a>
+</section>
+{{end}}
+{{template "foot" .}}{{end}}

@@ -1,0 +1,8 @@
+{{define "error"}}{{template "head" .}}
+<section class="card error-card">
+  <p class="section-label">Error</p>
+  <h1>{{.Title}}</h1>
+  <p>{{.Error}}</p>
+  <a class="button" href="/">Back to home</a>
+</section>
+{{template "foot" .}}{{end}}

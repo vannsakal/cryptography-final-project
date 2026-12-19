@@ -1,0 +1,74 @@
+{{define "results"}}{{template "head" .}}
+<div class="page-head">
+  <p class="section-label">Results</p>
+  <h1>Election Results</h1>
+</div>
+
+{{if not .Election}}
+<section class="card">
+  <p class="muted empty-state">No election has been created yet.</p>
+</section>
+{{else if not .Tally}}
+<section class="card">
+  <h2>Results are not available yet</h2>
+  <p class="muted">The election is {{.Election.Status}}. Results are tallied only after it is CLOSED.</p>
+  <a class="button secondary" href="/">Back to home</a>
+</section>
+{{else}}
+<section class="card">
+  <div class="status-head">
+    <div>
+      <p class="section-label">Election Status</p>
+      <h2>{{.Election.Title}}</h2>
+    </div>
+    <span class="status-pill status-CLOSED">CLOSED</span>
+  </div>
+  <p class="muted">Only aggregate counts are shown; no ballot is linked to a voter.</p>
+</section>
+
+<section class="card verification-banner {{if eq .VerificationStatus "PASSED"}}pass{{else if eq .VerificationStatus "FAILED"}}fail{{end}}">
+  <div class="banner-status">
+    {{if eq .VerificationStatus "PASSED"}}<span class="verification-icon" aria-hidden="true">✓</span>{{else if eq .VerificationStatus "FAILED"}}<span class="verification-icon" aria-hidden="true">✕</span>{{end}}
+    <div>
+      <p class="section-label">Verification</p>
+      {{if eq .VerificationStatus "PASSED"}}
+      <p class="banner-title">ELECTION VERIFICATION PASSED</p>
+      <p class="muted">The last verification completed after this election closed found no problems.</p>
+      {{else if eq .VerificationStatus "FAILED"}}
+      <p class="banner-title">ELECTION VERIFICATION FAILED</p>
+      <p class="muted">The last verification detected an integrity problem. View the details.</p>
+      {{else}}
+      <p class="banner-title">Verification has not been run yet.</p>
+      <p class="muted">Run the full election verification to confirm ballot and audit-chain integrity.</p>
+      {{end}}
+    </div>
+  </div>
+  <form method="post" action="/verify" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="button secondary" type="submit">{{if .VerificationStatus}}View verification{{else}}Run verification{{end}}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Candidate results</h2>
+  <div class="result-list">
+    {{range .Results}}
+    <div class="result-row">
+      <div class="result-line">
+        <span class="result-name">{{.Name}}</span>
+        <span class="result-votes">{{.Votes}} {{if eq .Votes 1}}vote{{else}}votes{{end}}</span>
+      </div>
+      <progress class="result-bar" value="{{.Votes}}" max="{{$.BarMax}}" aria-label="{{.Name}}: {{.Votes}} votes">{{.Votes}}</progress>
+    </div>
+    {{end}}
+  </div>
+
+  <dl class="summary">
+    <div><dt>Total Votes</dt><dd>{{.Tally.Accepted}}</dd></div>
+    <div><dt>Accepted Ballots</dt><dd>{{.Tally.Accepted}}</dd></div>
+    <div><dt>Invalid Ballots</dt><dd>{{.Tally.Invalid}}</dd></div>
+  </dl>
+  <p class="hint">Accepted ballots are counted in aggregate; no ballot is linked to a voter.</p>
+</section>
+{{end}}
+{{template "foot" .}}{{end}}
