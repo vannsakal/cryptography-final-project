@@ -1,0 +1,46 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{.Title}} · VOTARA</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="utility-bar">
+    <div class="utility-bar-inner">
+      <span>Verifiable election record</span>
+      <span class="warning">Educational prototype, not for real elections.</span>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="VOTARA home">
+        <span class="brand-name">VOTARA</span>
+        <span class="brand-sub">Election record</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/"{{if eq .Nav "status"}} class="active" aria-current="page"{{end}}>Home</a>
+        <a href="/vote"{{if eq .Nav "vote"}} class="active" aria-current="page"{{end}}>Vote</a>
+        <a href="/results"{{if eq .Nav "results"}} class="active" aria-current="page"{{end}}>Results</a>
+        {{if .Admin}}<a href="/admin"{{if eq .Nav "admin"}} class="active" aria-current="page"{{end}}>Admin</a>{{else}}<a href="/admin/login"{{if eq .Nav "admin"}} class="active" aria-current="page"{{end}}>Admin</a>{{end}}
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    {{if .Flash}}<p class="flash flash-{{if .FlashKind}}{{.FlashKind}}{{else}}info{{end}}" role="alert">{{.Flash}}</p>{{end}}
+    {{if and .Error (not .HideErrorBanner)}}<p class="flash flash-{{if .ErrorKind}}{{.ErrorKind}}{{else}}error{{end}}" role="alert">{{.Error}}</p>{{end}}
+    {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+{{end}}
+
+{{define "foot"}}
+  </main>
+  <footer>
+    <p class="footer-line"><span>VOTARA</span> · Privacy-preserving and verifiable electronic voting</p>
+    <p class="footer-warning">Educational prototype, not for real elections.</p>
+  </footer>
+</body>
+</html>
+{{end}}
