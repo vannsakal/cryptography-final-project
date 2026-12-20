@@ -1,0 +1,153 @@
+{{define "dashboard"}}{{template "head" .}}
+<div class="admin-head">
+  <div>
+    <p class="section-label">Administration</p>
+    <h1>Admin dashboard</h1>
+  </div>
+  <form method="post" action="/admin/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="button ghost" type="submit">Log out</button>
+  </form>
+</div>
+
+{{if not .Election}}
+<section class="card">
+  <h2>Election Setup</h2>
+  <p class="muted">VOTARA runs one election at a time. Creating it generates the encryption and signing keys.</p>
+  <form method="post" action="/admin/election" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Election title
+      <input name="title" required maxlength="120" autofocus placeholder="Student Council 2026">
+    </label>
+    <div><button class="button" type="submit">Create election</button></div>
+  </form>
+</section>
+{{else}}
+
+<section class="card election-summary">
+  <div class="status-head">
+    <div>
+      <p class="section-label">Current election</p>
+      <h2>{{.Election.Title}}</h2>
+    </div>
+    <span class="status-pill status-{{.Election.Status}}">{{.Election.Status}}</span>
+  </div>
+  <p class="muted">{{.Election.ID}} · {{.Counts.Voters}} registered voters · {{.Counts.Ballots}} ballots cast</p>
+</section>
+
+<div class="admin-grid">
+  <section class="card">
+    <h2>Election Setup</h2>
+    {{if eq .Election.Status "CREATED"}}
+      <h3>Add candidates</h3>
+      <form method="post" action="/admin/candidates" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>Candidate ID
+          <input name="id" required pattern="[A-Za-z0-9_-]{2,32}" placeholder="CAND01" aria-describedby="candidate-id-hint">
+        </label>
+        <p class="hint" id="candidate-id-hint">2–32 letters, digits, '-' or '_'.</p>
+        <label>Name
+          <input name="name" required maxlength="120">
+        </label>
+        <div><button class="button" type="submit">Add candidate</button></div>
+      </form>
+
+      <h3>Register voters</h3>
+      <p class="hint">The PIN is hashed with Argon2id; the plaintext is never stored.</p>
+      <form method="post" action="/admin/voters" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>Voter ID
+          <input name="id" required pattern="[A-Za-z0-9_-]{2,32}" placeholder="USER001">
+        </label>
+        <label>Name
+          <input name="name" required maxlength="120">
+        </label>
+        <label>PIN
+          <input type="password" name="pin" required minlength="4" maxlength="64" autocomplete="new-password">
+        </label>
+        <div><button class="button" type="submit">Register voter</button></div>
+      </form>
+    {{else}}
+      <p class="muted">The candidate list is frozen because the election is {{.Election.Status}}.</p>
+      {{if .Candidates}}
+      <ul class="plain">
+        {{range .Candidates}}<li><span class="mono">{{.ID}}</span> {{.Name}}</li>{{end}}
+      </ul>
+      {{else}}
+      <p class="muted">No candidates were added.</p>
+      {{end}}
+    {{end}}
+
+    {{if and (eq .Election.Status "CREATED") .Candidates}}
+    <h3>Candidates so far</h3>
+    <ul class="plain">
+      {{range .Candidates}}<li><span class="mono">{{.ID}}</span> {{.Name}}</li>{{end}}
+    </ul>
+    {{end}}
+  </section>
+
+  <section class="card">
+    <h2>Election Control</h2>
+    <p class="muted">
+      {{if eq .Election.Status "CREATED"}}Add candidates and register voters first. Opening the election freezes the candidate list.{{end}}
+      {{if eq .Election.Status "OPEN"}}Voting is open. Close the election when voting should end.{{end}}
+      {{if eq .Election.Status "CLOSED"}}Voting is closed. Results and verification are available.{{end}}
+    </p>
+    <div class="actions">
+      {{if eq .Election.Status "CREATED"}}
+      <form method="post" action="/admin/open" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="button" type="submit">Open election</button>
+      </form>
+      {{end}}
+
+      {{if eq .Election.Status "OPEN"}}
+      <form method="post" action="/admin/close" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="button" type="submit">Close election</button>
+      </form>
+      <a class="button secondary" href="/vote">Open voting page</a>
+      {{end}}
+
+      {{if eq .Election.Status "CLOSED"}}
+      <a class="button secondary" href="/results">View results</a>
+      {{end}}
+    </div>
+  </section>
+</div>
+
+<div class="admin-grid">
+  <section class="card">
+    <h2>Monitoring</h2>
+    <ul class="stat-list">
+      <li><span>Election status</span><strong>{{.Election.Status}}</strong></li>
+      <li><span>Registered voters</span><strong>{{.Counts.Voters}}</strong></li>
+      <li><span>Votes cast</span><strong>{{.Counts.Ballots}}</strong></li>
+      <li><span>Candidates</span><strong>{{len .Candidates}}</strong></li>
+    </ul>
+    <div class="actions">
+      <a class="button ghost" href="/admin/voters">View voters</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Verification</h2>
+    <p class="muted">Run all verification checks against the stored ballots and audit chain.</p>
+    <form method="post" action="/verify" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run verification</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Security &amp; Audit</h2>
+  <p class="muted">Technical evidence and attack demonstrations for review. These are separated from normal election management.</p>
+  <div class="actions">
+    <a class="button ghost" href="/admin/audit">View audit log</a>
+    <a class="button ghost" href="/admin/demos">Security demonstrations</a>
+  </div>
+</section>
+
+{{end}}
+{{template "foot" .}}{{end}}

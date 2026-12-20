@@ -1,0 +1,33 @@
+{{define "voters"}}{{template "head" .}}
+<div class="admin-head">
+  <div>
+    <p class="section-label">Monitoring</p>
+    <h1>Registered voters</h1>
+  </div>
+  <a class="button ghost" href="/admin">Back to dashboard</a>
+</div>
+
+<section class="card">
+  {{if .Voters}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">User ID</th><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Registered</th></tr>
+      </thead>
+      <tbody>
+        {{range .Voters}}
+        <tr>
+          <td class="mono" data-label="User ID">{{.UserID}}</td>
+          <td data-label="Name">{{.Name}}</td>
+          <td data-label="Status">{{if .HasVoted}}<span class="badge pass">VOTED</span>{{else}}<span class="badge">NOT VOTED</span>{{end}}</td>
+          <td class="nowrap" data-label="Registered">{{.RegisteredAt.Format "2006-01-02 15:04 UTC"}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="muted empty-state">No voters are registered yet.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

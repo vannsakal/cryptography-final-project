@@ -1,0 +1,35 @@
+{{define "audit"}}{{template "head" .}}
+<div class="admin-head">
+  <div>
+    <p class="section-label">Security &amp; Audit</p>
+    <h1>Audit log</h1>
+  </div>
+  <a class="button ghost" href="/admin">Back to dashboard</a>
+</div>
+
+<section class="card">
+  <p class="muted">{{len .Events}} event(s). Each event is chained to the previous one with SHA-256. Vote events name the voter but never the candidate.</p>
+  {{if .Events}}
+  <div class="table-wrap">
+    <table class="audit-table">
+      <thead>
+        <tr><th scope="col" class="num">#</th><th scope="col">Time</th><th scope="col">Type</th><th scope="col">Actor</th><th scope="col">Details</th></tr>
+      </thead>
+      <tbody>
+        {{range .Events}}
+        <tr>
+          <td class="num" data-label="#">{{.Seq}}</td>
+          <td class="nowrap" data-label="Time">{{.Time.Format "2006-01-02 15:04:05"}}</td>
+          <td class="mono" data-label="Type">{{.Type}}</td>
+          <td class="mono" data-label="Actor">{{.Actor}}</td>
+          <td data-label="Details">{{.Details}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="muted empty-state">The audit log is empty.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

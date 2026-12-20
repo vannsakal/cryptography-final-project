@@ -1,0 +1,32 @@
+{{define "login"}}{{template "head" .}}
+<div class="auth-wrap">
+  <div class="auth-card card">
+    <p class="section-label">{{if .Configured}}Administrator{{else}}First run{{end}}</p>
+    <h1>{{if .Configured}}Administrator login{{else}}First-run administrator setup{{end}}</h1>
+
+    {{if .Configured}}
+    <p class="muted">Log in to manage the election.</p>
+    <form method="post" action="/admin/login" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>Admin password
+        <input type="password" name="password" required maxlength="256" autocomplete="current-password" autofocus{{if eq .ErrorField "password"}} class="input-error" aria-invalid="true"{{end}}>
+      </label>
+      <button class="button" type="submit">Log in</button>
+    </form>
+    {{else}}
+    <p class="muted">No administrator account exists yet. Create one now.</p>
+    <form method="post" action="/admin/login" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>Admin password
+        <input type="password" name="password" required minlength="8" maxlength="256" autocomplete="new-password" autofocus aria-describedby="password-hint"{{if or (eq .ErrorField "password") (eq .ErrorField "confirm")}} class="input-error" aria-invalid="true"{{end}}>
+      </label>
+      <p class="hint" id="password-hint">Minimum 8 characters.</p>
+      <label>Confirm password
+        <input type="password" name="confirm" required minlength="8" maxlength="256" autocomplete="new-password" aria-describedby="password-hint"{{if eq .ErrorField "confirm"}} class="input-error" aria-invalid="true"{{end}}>
+      </label>
+      <button class="button" type="submit">Create administrator</button>
+    </form>
+    {{end}}
+  </div>
+</div>
+{{template "foot" .}}{{end}}
