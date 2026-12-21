@@ -1,0 +1,87 @@
+{{define "demos"}}{{template "head" .}}
+<div class="admin-head">
+  <div>
+    <p class="section-label">Security &amp; Audit</p>
+    <h1>Security demonstrations</h1>
+  </div>
+  <a class="button ghost" href="/admin">Back to dashboard</a>
+</div>
+
+<p class="muted">
+  These run the same demonstrations as the command-line tool. Duplicate, replay and forged-ballot
+  demonstrations need an OPEN election; tampering and verification need a CLOSED election.
+  Tampering demonstrations modify a data file, prove that verification detects it, and restore the
+  original file automatically.
+</p>
+
+{{if .Demo}}
+<section class="card demo-output-card">
+  <h2>{{.Demo}}</h2>
+  <pre class="output">{{.Output}}</pre>
+</section>
+{{end}}
+
+<div class="demo-grid">
+  <section class="card demo-card">
+    <h3>Duplicate Voting</h3>
+    <p class="muted">Attempts to cast a second ballot with the same voter.</p>
+    <form method="post" action="/admin/demos/duplicate" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>Voter ID <input name="user_id" required placeholder="USER001"></label>
+      <label>PIN <input type="password" name="pin" required autocomplete="off"></label>
+      <label>Candidate
+        <select name="candidate" required>
+          {{range .Candidates}}<option value="{{.ID}}">{{.ID}} — {{.Name}}</option>{{end}}
+        </select>
+      </label>
+      <div><button class="button" type="submit">Run demo</button></div>
+    </form>
+    {{if not .Candidates}}<p class="hint">Add candidates and open the election first.</p>{{end}}
+  </section>
+
+  <section class="card demo-card">
+    <h3>Replay Attack</h3>
+    <p class="muted">Attempts to submit the same ballot twice.</p>
+    <form method="post" action="/admin/demos/replay">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run demo</button>
+    </form>
+  </section>
+
+  <section class="card demo-card">
+    <h3>Forged Ballot</h3>
+    <p class="muted">Attempts to submit a ballot with an invalid signature.</p>
+    <form method="post" action="/admin/demos/invalid">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run demo</button>
+    </form>
+  </section>
+
+  <section class="card demo-card">
+    <h3>Ballot Tampering</h3>
+    <p class="muted">Modifies a stored ballot and tests verification.</p>
+    <form method="post" action="/admin/demos/tamper-ballot">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run demo</button>
+    </form>
+  </section>
+
+  <section class="card demo-card">
+    <h3>Audit Tampering</h3>
+    <p class="muted">Modifies the audit chain and tests detection.</p>
+    <form method="post" action="/admin/demos/tamper-audit">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run demo</button>
+    </form>
+  </section>
+
+  <section class="card demo-card">
+    <h3>Full Verification</h3>
+    <p class="muted">Runs all verification sections on the untouched election.</p>
+    <form method="post" action="/admin/demos/verify">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="button" type="submit">Run verification</button>
+    </form>
+  </section>
+</div>
+{{template "foot" .}}{{end}}
