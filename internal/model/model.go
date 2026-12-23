@@ -1,10 +1,13 @@
-// Package model holds the plain structs saved as JSON.
-// There is no security logic here — just data.
+// Package model holds the plain data structures that VOTARA stores on disk.
+//
+// There is deliberately no security logic in this package. Keeping the data
+// separate from the behaviour makes it easy to answer the question that
+// matters for privacy: "what exactly do we store about whom?"
 package model
 
 import "time"
 
-// Election status values.
+// Election lifecycle states.
 //
 //	CREATED -> OPEN -> CLOSED
 const (
@@ -13,17 +16,20 @@ const (
 	StatusClosed  = "CLOSED"
 )
 
-// Voter is a registered voter (voters.json).
-// It must never have a field for their choice.
+// Voter is the IDENTITY record. It lives in voters.json.
+//
+// PRIVACY RULE: this struct must never grow a candidate/choice field.
+// It answers three questions only: who is registered, are they eligible,
+// and have they already voted.
 type Voter struct {
-	UserID       string       `json:"user_id"`   // e.g. USER001
+	UserID       string       `json:"user_id"`   // e.g. USER001 (unique)
 	Name         string       `json:"name"`      // e.g. Alice
 	PinHash      PasswordHash `json:"pin_hash"`  // Argon2id hash, never the PIN
-	HasVoted     bool         `json:"has_voted"` // stops double voting
+	HasVoted     bool         `json:"has_voted"` // duplicate-vote flag
 	RegisteredAt time.Time    `json:"registered_at"`
 }
 
-// VoterList is the JSON wrapper for voters.json.
+// VoterList is the JSON envelope for voters.json.
 type VoterList struct {
 	Voters []Voter `json:"voters"`
 }
@@ -34,15 +40,20 @@ type Candidate struct {
 	Name string `json:"name"` // e.g. Alice
 }
 
-// CandidateList is the JSON wrapper for candidates.json.
+// CandidateList is the JSON envelope for candidates.json (the registry).
 type CandidateList struct {
 	Candidates []Candidate `json:"candidates"`
 }
 
-// Election is the current election (election.json).
-// CandidateIDs is the draft list used while status is CREATED.
-// Candidates is the frozen copy made when voting opens.
-// PublicKey encrypts ballots; its private key is in keys/election.keys.json.
+// Election is the single current election (election.json).
+//
+// CandidateIDs is the editable draft list used only while Status is CREATED.
+// Candidates is a frozen snapshot taken at OpenElection. Freezing matters:
+// once voting starts, the set of valid candidates must not change.
+//
+// PublicKey is the election's X25519 public key (base64). It is safe to
+// publish: it is used only to encrypt ballots. The matching private key lives
+// in keys/election.keys.json and is used only at tally time.
 type Election struct {
 	ID           string      `json:"id"`
 	Title        string      `json:"title"`
@@ -55,8 +66,8 @@ type Election struct {
 	ClosedAt     *time.Time  `json:"closed_at,omitempty"`
 }
 
-// TallyResult is the final count.
-// It stores counts only, never who voted for whom.
+// TallyResult is the aggregate outcome. It contains counts only; it never
+// says which voter chose which candidate.
 type TallyResult struct {
 	ElectionID string         `json:"election_id"`
 	Counts     map[string]int `json:"counts"` // candidateID -> votes
@@ -64,8 +75,9 @@ type TallyResult struct {
 	Invalid    int            `json:"invalid"`
 }
 
-// PasswordHash stores an Argon2id hash instead of the password,
-// so a stolen data file does not reveal any password.
+// PasswordHash is a self-describing password hash record (Argon2id).
+// It is stored instead of the password itself, so a stolen data file does
+// not directly reveal any password.
 type PasswordHash struct {
 	Algorithm string `json:"algorithm"`  // "argon2id"
 	MemoryKiB uint32 `json:"memory_kib"` // memory cost
